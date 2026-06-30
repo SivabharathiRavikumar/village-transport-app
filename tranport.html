@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Village Transport App</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #74ebd5, #9face6);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            width: 350px;
+            margin: auto;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.2);
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px;
+            width: 95%;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .search-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .back-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .ride {
+            display: flex;
+            align-items: center;
+            background:rgb(130, 200, 238);
+            margin: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .ride img {
+            width: 40px;
+            margin-right: 10px;
+        }
+
+        #map {
+            width: 100%;
+            height: 200px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #travelInfo {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        #result {
+            color: green;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>🚗 Village Transport</h2>
+
+    <button id="backBtn" class="back-btn hidden" onclick="goBack()">⬅ Back</button>
+
+    <!-- HOME -->
+    <div id="home">
+        <input type="text" id="from" placeholder="📍 From Location">
+        <input type="text" id="to" placeholder="📍 To Location">
+        <button class="search-btn" onclick="searchRide()">Search Ride</button>
+    </div>
+
+    <!-- MAP -->
+    <div id="mapSection" class="hidden">
+        <h3>📍 Location Map</h3>
+
+        <iframe id="map"
+            src="<iframe src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d62671.62285445162!2d78.0679576!3d10.96515165!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin!4v1778724315718!5m2!1sen!2sin" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>">
+        </iframe>
+
+        <div id="travelInfo"></div>
+    </div>
+
+    <!-- RIDES -->
+    <div id="rides" class="hidden">
+        <h3>Available Rides</h3>
+
+        <div class="ride" onclick="bookRide('Auto - ₹50')">
+            <img src="Auto image.jpg"/>
+            <b>Auto - ₹50</b>
+        </div>
+
+        <div class="ride" onclick="bookRide('Van - ₹80')">
+            <img src="OIP.jpeg"/>
+            <b>Van - ₹80</b>
+        </div>
+
+        <div class="ride" onclick="bookRide('Bus - ₹30')">
+            <img src="Busimages.jpg"/>
+            <b>Bus - ₹30</b>
+        </div>
+    </div>
+
+    <!-- BOOKING -->
+    <div id="booking" class="hidden">
+        <h3 id="result"></h3>
+    </div>
+
+</div>
+
+<script>
+
+let totalDistance = 0;
+
+// SEARCH
+function searchRide() {
+    let from = document.getElementById("from").value;
+    let to = document.getElementById("to").value;
+
+    if(from === "" || to === ""){
+        alert("Enter both locations");
+        return;
+    }
+
+    document.getElementById("home").classList.add("hidden");
+    document.getElementById("mapSection").classList.remove("hidden");
+    document.getElementById("rides").classList.remove("hidden");
+    document.getElementById("backBtn").classList.remove("hidden");
+
+    document.getElementById("map").src =
+        "https://www.google.com/maps?q=" + from + " to " + to + "&output=embed";
+
+    calculateDistance(from, to);
+}
+
+
+// DISTANCE
+function calculateDistance(from, to) {
+
+    fetch("https://nominatim.openstreetmap.org/search?format=json&q=" + from)
+    .then(res => res.json())
+    .then(data1 => {
+
+        let lat1 = data1[0].lat;
+        let lon1 = data1[0].lon;
+
+        fetch("https://nominatim.openstreetmap.org/search?format=json&q=" + to)
+        .then(res => res.json())
+        .then(data2 => {
+
+            let lat2 = data2[0].lat;
+            let lon2 = data2[0].lon;
+
+            totalDistance = getDistance(lat1, lon1, lat2, lon2);
+
+            let time = (totalDistance / 40).toFixed(2);
+
+            document.getElementById("travelInfo").innerHTML =
+                "📏 Distance: " + totalDistance + " km <br> ⏱️ Time: " + time + " hrs";
+        });
+    });
+}
+
+
+// HAVERSINE
+function getDistance(lat1, lon1, lat2, lon2) {
+    let R = 6371;
+    let dLat = deg2rad(lat2 - lat1);
+    let dLon = deg2rad(lon2 - lon1);
+
+    let a =
+        Math.sin(dLat/2) * Math.sin(dLat/2) +
+        Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+        Math.sin(dLon/2) * Math.sin(dLon/2);
+
+    let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return (R * c).toFixed(2);
+}
+
+function deg2rad(deg) {
+    return deg * (Math.PI / 180);
+}
+
+
+// BOOKING + FARE
+function bookRide(ride) {
+
+    document.getElementById("rides").classList.add("hidden");
+    document.getElementById("mapSection").classList.add("hidden");
+    document.getElementById("booking").classList.remove("hidden");
+
+    let fare = 0;
+
+    if(ride.includes("Auto")){
+        fare = totalDistance * 10;
+    }
+    else if(ride.includes("Van")){
+        fare = totalDistance * 15;
+    }
+    else if(ride.includes("Bus")){
+        fare = totalDistance * 5;
+    }
+
+    fare = fare.toFixed(2);
+
+    document.getElementById("result").innerHTML =
+        "✅ Booking Confirmed for: " + ride +
+        "<br>📏 Distance: " + totalDistance + " km" +
+        "<br>💰 Fare: ₹" + fare;
+}
+
+
+// BACK
+function goBack() {
+    document.getElementById("home").classList.remove("hidden");
+    document.getElementById("rides").classList.add("hidden");
+    document.getElementById("booking").classList.add("hidden");
+    document.getElementById("mapSection").classList.add("hidden");
+    document.getElementById("backBtn").classList.add("hidden");
+}
+
+</script>
+
+</body>
+</html>
